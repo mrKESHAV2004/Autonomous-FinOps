@@ -29,6 +29,7 @@ export default function FinOpsConsole() {
       />
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-6 pt-8 pb-16">
+        <h1 className="sr-only">Autonomous-FinOps console: cloud waste findings and spend forecast</h1>
         {activeTab === "overview" && <SpendForecastView />}
         {activeTab === "findings" && <FindingsTable />}
         {activeTab === "ingestion" && (

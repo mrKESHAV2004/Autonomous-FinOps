@@ -1,16 +1,32 @@
 "use client";
 
-import { useState } from "react";
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  ReferenceLine,
-} from "recharts";
+import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+
+// Recharts is the heaviest dependency on the page: load it only once the chart is near the viewport.
+const ForecastLineChart = dynamic(() => import("./ForecastLineChart"), { ssr: false });
+
+/** True once the element has come within `margin` of the viewport; stays true after that. */
+function useNearViewport<T extends Element>(margin = "200px") {
+  const ref = useRef<T>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || near) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: margin },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [margin, near]);
+  return [ref, near] as const;
+}
 
 // Realistic demonstration data mirroring finops_core statistical forecast
 const HISTORY = [
@@ -95,6 +111,7 @@ export function ForecastPanel({ headingId = "forecast-heading", headingLevel = "
   const series = forecastSeries(timeframe);
   const last = series[series.length - 1];
   const Heading = headingLevel;
+  const [chartRef, chartNear] = useNearViewport<HTMLDivElement>();
 
   return (
     <section aria-labelledby={headingId} className="panel flex flex-col gap-6 p-6">
@@ -133,72 +150,12 @@ export function ForecastPanel({ headingId = "forecast-heading", headingLevel = "
       </ul>
 
       <div
+        ref={chartRef}
         className="forecast-chart h-80 w-full"
         role="img"
         aria-label={`Line chart of actual spend through ${TODAY}, then the BAU baseline rising to $${last.baseline.toLocaleString()} and the optimized run-rate falling to $${last.optimized.toLocaleString()} by ${last.date}.`}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={series} margin={{ top: 16, right: 24, left: 0, bottom: 0 }}>
-            <CartesianGrid stroke="currentColor" vertical={false} />
-            <XAxis dataKey="date" stroke="currentColor" tickLine={false} axisLine tickMargin={8} />
-            <YAxis
-              stroke="currentColor"
-              tickLine={false}
-              axisLine={false}
-              width={64}
-              tickFormatter={(val: number) => `$${val.toLocaleString()}`}
-            />
-            <ReferenceLine x={TODAY} stroke="currentColor" label={{ value: "Today", position: "insideTopRight" }} />
-            <Tooltip
-              cursor={{ stroke: "currentColor" }}
-              content={({ active, payload, label }) => {
-                if (!active || !payload || payload.length === 0) return null;
-                return (
-                  <div className="panel flex min-w-56 flex-col gap-1 bg-paper-3 p-3 text-xs">
-                    <div className="measured text-muted">{label}</div>
-                    {payload.map((entry) => (
-                      <div key={String(entry.dataKey)} className="flex items-center justify-between gap-4">
-                        <span className="text-ink-2">{SERIES_NAMES[String(entry.dataKey)]}</span>
-                        <span className="measured text-ink">${Number(entry.value).toLocaleString()}</span>
-                      </div>
-                    ))}
-                  </div>
-                );
-              }}
-            />
-            <Line
-              className="series-baseline"
-              type="monotone"
-              dataKey="baseline"
-              name="BAU Baseline (Unoptimized)"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeDasharray="4 4"
-              dot={false}
-              isAnimationActive={false}
-            />
-            <Line
-              className="series-optimized"
-              type="monotone"
-              dataKey="optimized"
-              name="Optimized Run-rate"
-              stroke="currentColor"
-              strokeWidth={2}
-              dot={false}
-              isAnimationActive={false}
-            />
-            <Line
-              className="series-actual"
-              type="monotone"
-              dataKey="actual"
-              name="Actual Spend"
-              stroke="currentColor"
-              strokeWidth={2}
-              dot={{ r: 3 }}
-              isAnimationActive={false}
-            />
-          </LineChart>
-        </ResponsiveContainer>
+        {chartNear && <ForecastLineChart series={series} today={TODAY} seriesNames={SERIES_NAMES} />}
       </div>
     </section>
   );

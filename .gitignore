@@ -32,3 +32,6 @@ graphify-out/
 *.tfstate.*
 *.tfplan
 
+
+# Launch video renders (/brag)
+brag-output*/
