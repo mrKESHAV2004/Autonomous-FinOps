@@ -2,15 +2,56 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ForecastPanel } from "@/components/dashboard/SpendForecastChart";
+import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
+import { AUTHOR, BASE_OPEN_GRAPH, BASE_TWITTER, REPO_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./landing.css";
 
+const PAGE_TITLE = "Autonomous-FinOps: cloud waste, traced to the resource";
+
 export const metadata: Metadata = {
-  title: "Autonomous-FinOps: cloud waste, traced to the resource",
-  description:
-    "Reads FOCUS billing exports, flags idle and overpriced cloud resources with the reason, and forecasts spend with and without the waste.",
+  title: { absolute: PAGE_TITLE },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: { ...BASE_OPEN_GRAPH, url: "/", title: PAGE_TITLE, description: SITE_DESCRIPTION },
+  twitter: { ...BASE_TWITTER, title: PAGE_TITLE, description: SITE_DESCRIPTION },
 };
 
-const REPO_URL = "https://github.com/mrKESHAV2004/Autonomous-FinOps";
+// Structured data: the project, its source code, and who built it.
+const AUTHOR_LD = { "@type": "Person", name: AUTHOR.name, url: AUTHOR.url, sameAs: [AUTHOR.github] };
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: `${SITE_URL}/`,
+      name: SITE_NAME,
+      description: SITE_DESCRIPTION,
+      author: AUTHOR_LD,
+      isPartOf: { "@type": "WebSite", url: AUTHOR.url, name: AUTHOR.name },
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      description: SITE_DESCRIPTION,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Linux, macOS, Windows (Docker)",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      author: AUTHOR_LD,
+      sameAs: [REPO_URL],
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      name: SITE_NAME,
+      codeRepository: REPO_URL,
+      programmingLanguage: ["Python", "TypeScript"],
+      author: AUTHOR_LD,
+    },
+  ],
+};
+// Escape "<" so the JSON can never close the script tag; the content is our own constants.
+const JSON_LD_HTML = JSON.stringify(JSON_LD).replace(/</g, "\\u003c");
 
 const SIGNALS = [
   {
@@ -26,7 +67,7 @@ const SIGNALS = [
   {
     id: "ml_outlier",
     title: "Unusual",
-    body: "An ensemble of Isolation Forests marks rows outside the usual pattern. It supports a finding and never makes one alone.",
+    body: "An ensemble of three Isolation Forests marks rows outside the usual pattern. On its own it only raises a Low-confidence finding, for the cost above the peer median.",
   },
 ];
 
@@ -47,26 +88,8 @@ const SOURCES = [
 export default function Landing() {
   return (
     <div className="site">
-      <header className="slab">
-        <nav className="container" aria-label="Main">
-          <Link href="/" className="wordmark" aria-label="Autonomous-FinOps home">
-            Autonomous-FinOps
-          </Link>
-          <ul className="slab-links">
-            <li><a href="#why">Why it flags</a></li>
-            <li><a href="#forecast">Forecast</a></li>
-            <li><a href="#sources">Sources</a></li>
-          </ul>
-          <div className="slab-actions">
-            <a href={REPO_URL} className="btn btn--nav btn--github" target="_blank" rel="noopener noreferrer">
-              GitHub
-            </a>
-            <Link href="/console" className="btn btn--nav btn--primary">
-              Open the console
-            </Link>
-          </div>
-        </nav>
-      </header>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD_HTML }} />
+      <SiteHeader />
 
       <main>
         <section className="hero" aria-labelledby="hero-head">
@@ -116,7 +139,12 @@ export default function Landing() {
             <div className="pinned-body">
               <div className="head">
                 <h2 id="why-head">Every finding says why</h2>
-                <p className="lead">Three signals, each with its own rule. The reason is written on the record.</p>
+                <p className="lead">
+                  Three signals, each with its own rule. The reason is written on the record.{" "}
+                  <Link href="/how-it-works" className="text-link">
+                    Every rule and threshold
+                  </Link>
+                </p>
               </div>
               <ol className="signals">
                 {SIGNALS.map((s) => (
@@ -220,19 +248,7 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="colophon">
-        <div className="container">
-          <p>
-            Autonomous-FinOps reads FOCUS 1.0 billing exports, flags idle and overpriced resources with the reason, and
-            forecasts spend with and without the waste. Recommendations are read-only: nothing in your cloud changes
-            without a person.
-          </p>
-          <ul>
-            <li><Link href="/console" className="text-link">Console</Link></li>
-            <li><a href={REPO_URL} className="text-link" target="_blank" rel="noopener noreferrer">Source on GitHub</a></li>
-          </ul>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
