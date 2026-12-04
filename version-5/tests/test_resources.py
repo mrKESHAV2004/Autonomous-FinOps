@@ -64,6 +64,49 @@ def test_summary_aggregates_rows_per_resource() -> None:
     assert summary.loc["i-1", "cost_per_unit"] == 1.0
 
 
+def test_resource_trends_and_days_since_last_usage() -> None:
+    history = [
+        {
+            "ResourceId": "idle-lately",
+            "UsageDate": pd.Timestamp("2024-01-01") + pd.Timedelta(days=i),
+            "EffectiveCost": 10.0 if i < 7 else 20.0,
+            "ConsumedQuantity": 2.0 if i < 7 else 0.0,
+        }
+        for i in range(14)
+    ]
+    summary = summarise_resources(rows(*history)).set_index("resource_key")
+    assert summary.loc["idle-lately", "cost_trend_pct"] == pytest.approx(100.0)
+    assert summary.loc["idle-lately", "usage_trend_pct"] == pytest.approx(-100.0)
+    assert summary.loc["idle-lately", "days_since_last_usage"] == 7
+    comparable = [
+        {"ResourceId": f"peer-{i}", "EffectiveCost": 14.0, "ConsumedQuantity": 14.0}
+        for i in range(3)
+    ]
+    (finding,) = find_waste(
+        rows(*history, *comparable), period_days=14, ml_scores={"idle-lately": 0.9}
+    )
+    assert any("Recent 7-day cost changed +100.0%" in reason for reason in finding.reasons)
+    assert any("Last recorded usage was 7 day(s)" in reason for reason in finding.reasons)
+
+
+def test_trends_require_complete_observed_history() -> None:
+    history = [
+        {
+            "ResourceId": "gap",
+            "UsageDate": pd.Timestamp("2024-01-01") + pd.Timedelta(days=i),
+            "EffectiveCost": 10.0,
+            "ConsumedQuantity": 0.0,
+            "UsageMissing": i == 3,
+        }
+        for i in range(15)
+        if i != 8
+    ]
+    summary = summarise_resources(rows(*history)).set_index("resource_key")
+    assert math.isnan(summary.loc["gap", "cost_trend_pct"])
+    assert math.isnan(summary.loc["gap", "usage_trend_pct"])
+    assert math.isnan(summary.loc["gap", "days_since_last_usage"])
+
+
 def test_idle_resource_is_high_confidence_full_waste() -> None:
     df = rows(*peers(), {"ResourceId": "idle", "EffectiveCost": 40.0, "ConsumedQuantity": 0.0})
 

@@ -221,6 +221,8 @@ plus `"meta"` with paging on lists.
 
 ## Phase 7 changes (Model quality loop & rule detectors)
 
+- **Resource history features:** for resources with two complete weeks of dated billing rows, findings now explain the recent seven-day cost and usage change against the prior week and the number of days since last recorded positive usage. Missing dates or usage leave these metrics unavailable; they do not create a waste signal by themselves.
+
 - **Rule-Based Zombie Detectors:** Deterministic, highly-explainable rules in `finops_core.rules` identifying:
   - *Unattached EBS Volumes* (`SIGNAL_UNATTACHED_EBS`): provisioned storage volume with zero active I/O.
   - *Idle Elastic Load Balancers* (`SIGNAL_IDLE_ELB`): provisioned load balancers receiving no network traffic.

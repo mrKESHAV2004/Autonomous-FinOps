@@ -135,7 +135,7 @@ Each phase ends in something runnable. Sizing assumes one developer.
 
 **Result:** `focus_sample_10000.csv` analyses in ~1.5 s (was ~17 s); estimated waste 11.7% of spend across 11 resources (version 4 reported ~48% of rows' cost). 106 tests, 96% coverage.
 
-**Deferred** (needs data with longer per-resource history than the samples have): cost/usage *trend* features and "days since last usage"; per-tenant caching of forecasts (comes with the database in Phase 2).
+**Follow-up:** cost/usage *trend* features and "days since last usage" were added as contextual evidence for findings when two complete weeks of dated, observed billing rows are available. These features do not change detection thresholds or waste estimates. Per-tenant caching of forecasts remains deferred.
 
 ### Phase 2 — Persistence & async jobs (≈1–2 weeks) — ✅ done 2026-11-26
 - [x] SQLAlchemy 2 models (`finops_app/models.py`): `Organization`, `User`, `Membership(role)`, `Dataset`, `Analysis(status, analysis_version, started/finished, error, headline totals, daily series)`, `Finding(one row per resource, confidence, signals, reasons, status)`, `ForecastPoint`, `AuditLog`. Random hex ids, so URLs can't be enumerated.

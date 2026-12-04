@@ -41,6 +41,8 @@ MAD_SCALE = 0.6745  # makes MAD-based z comparable to a normal z-score
 MIN_PEERS = 3
 MIN_REPORTED_WASTE = 0.01
 DAYS_PER_MONTH = 30
+MIN_TREND_DAYS = 14
+TREND_WINDOW_DAYS = 7
 FALLBACK_KEY_COLUMNS = ("ServiceName", "RegionId", "SubAccountId")
 ROW_KEY_PREFIX = "row:"
 UNKNOWN_SERVICE = "Unknown"
@@ -103,7 +105,61 @@ def summarise_resources(df: pd.DataFrame) -> pd.DataFrame:
     summary["cost_per_unit"] = np.where(
         summary["total_usage"] > 0, summary["total_cost"] / summary["total_usage"], np.nan
     )
+    trends = _resource_trends(work)
+    summary = summary.join(trends, how="left")
     return summary.reset_index()
+
+
+def _resource_trends(work: pd.DataFrame) -> pd.DataFrame:
+    """Compare complete recent and preceding weeks of observed billing days.
+
+    Missing days are not assumed to have zero cost or usage. Metrics remain
+    unavailable when dates or observed usage are insufficient.
+    """
+    columns = ("cost_trend_pct", "usage_trend_pct", "days_since_last_usage")
+    result = pd.DataFrame(index=work["resource_key"].drop_duplicates().sort_values())
+    for column in columns:
+        result[column] = np.nan
+    dated = work.copy()
+    dated["day"] = pd.to_datetime(dated["day"], errors="coerce").dt.normalize()
+    dated = dated.dropna(subset=["day"])
+    if dated.empty:
+        return result
+    daily = dated.groupby(["resource_key", "day"], sort=True).agg(
+        cost=("cost", "sum"),
+        usage=("usage", "sum"),
+        usage_missing=("usage_missing", "any"),
+    )
+    for key, days in daily.groupby(level="resource_key", sort=False):
+        history = days.droplevel("resource_key").sort_index()
+        if len(history) < MIN_TREND_DAYS:
+            continue
+        end = history.index.max()
+        recent_start = end - pd.Timedelta(days=TREND_WINDOW_DAYS - 1)
+        prior_start = recent_start - pd.Timedelta(days=TREND_WINDOW_DAYS)
+        recent = history.loc[recent_start:end]
+        prior = history.loc[prior_start : recent_start - pd.Timedelta(days=1)]
+        if (
+            len(recent) != TREND_WINDOW_DAYS
+            or len(prior) != TREND_WINDOW_DAYS
+            or recent.index.min() != recent_start
+            or prior.index.min() != prior_start
+        ):
+            continue
+        prior_cost = float(prior["cost"].sum())
+        if prior_cost > 0:
+            result.loc[key, "cost_trend_pct"] = (float(recent["cost"].sum()) / prior_cost - 1) * 100
+        if bool(history["usage_missing"].any()):
+            continue
+        prior_usage = float(prior["usage"].sum())
+        if prior_usage > 0:
+            result.loc[key, "usage_trend_pct"] = (
+                float(recent["usage"].sum()) / prior_usage - 1
+            ) * 100
+        used = history.index[history["usage"] > 0]
+        if len(used):
+            result.loc[key, "days_since_last_usage"] = (end - used.max()).days
+    return result
 
 
 def add_peer_medians(summary: pd.DataFrame) -> pd.DataFrame:
@@ -186,6 +242,19 @@ def _evaluate(row: Mapping[Hashable, Any], ml_score: float | None, months: float
         reasons.append(f"Unusual cost/usage pattern (anomaly score {ml_score:.2f})")
     if not signals:
         return None
+
+    if pd.notna(row["cost_trend_pct"]):
+        reasons.append(
+            f"Recent 7-day cost changed {row['cost_trend_pct']:+.1f}% versus the prior 7 days"
+        )
+    if pd.notna(row["usage_trend_pct"]):
+        reasons.append(
+            f"Recent 7-day usage changed {row['usage_trend_pct']:+.1f}% versus the prior 7 days"
+        )
+    if pd.notna(row["days_since_last_usage"]):
+        reasons.append(
+            f"Last recorded usage was {int(row['days_since_last_usage'])} day(s) before the latest billed day"
+        )
 
     if idle or (has_rules and not snapshot_only):
         waste = cost
