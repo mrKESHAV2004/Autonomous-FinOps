@@ -50,6 +50,7 @@ dev = [
 ]
 
 [project.scripts]
+finops-benchmark = "finops_core.benchmark:main"
 finops-web = "finops_app.__main__:main"
 finops-train = "finops_core.training:main"
 finops-analyze = "finops_core.pipeline:main"

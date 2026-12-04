@@ -162,6 +162,18 @@ Prints (or writes) JSON: totals, every finding with its reasons, and the forecas
 Needs the `[ml]` extra for the LSTM; without it, only the detector is trained.
 `training_metadata.json` records whether the LSTM beat the statistical baseline.
 
+For a fairer research comparison across several held-out weeks, run
+`uv run finops-benchmark billing.csv --folds 3 --out benchmark.json` with the
+`[ml]` extra installed. Each fold retrains the LSTM on earlier data and compares
+its seven-day MAE with moving-average, weekly-seasonal and yesterday baselines
+on the same dates. Use `--simple-only` to check the baselines without TensorFlow.
+The command requires continuous daily history, reports results only, and does
+not promote the LSTM to production.
+On the included 100-day `sample_cloud_data.csv`, a three-fold run produced
+LSTM MAE $735.44/day versus $628.29/day for the best simple method
+(`naive_yesterday`). This is one synthetic dataset, not evidence about customer
+billing histories.
+
 ```bash
 uv run finops-train ../focus_data_table.csv.gz --output-dir finops_artifacts
 uv run finops-train --demo   # synthetic data
@@ -220,6 +232,8 @@ plus `"meta"` with paging on lists.
 - **Accessibility:** a skip link; text contrast checked at WCAG AA on every app page in both themes.
 
 ## Phase 7 changes (Model quality loop & rule detectors)
+
+- **Reviewed finding diagnostics:** `finops-eval` and the model-quality API compare signal-level acceptance and retrospective policies (all findings, omit ML-only, High confidence only). Fixed means accepted, false positive means rejected, and acknowledged is unlabelled. A conservative policy is suggested for review only with at least 20 labels, five excluded findings, improved precision, and at least 95% retained accepted findings. Reviewed-only precision is subject to selection bias and does not verify savings.
 
 - **Resource history features:** for resources with two complete weeks of dated billing rows, findings now explain the recent seven-day cost and usage change against the prior week and the number of days since last recorded positive usage. Missing dates or usage leave these metrics unavailable; they do not create a waste signal by themselves.
 

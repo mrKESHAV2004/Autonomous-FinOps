@@ -1,6 +1,6 @@
 """Model quality evaluation: Precision@k, confusion matrix, and waste realization.
 
-Collects user triage decisions (fixed/acknowledged vs false_positive) to compute
+Collects user triage decisions (fixed vs false_positive) to compute
 Precision@k, False Positive Rates, and confirmed savings realization.
 """
 
@@ -21,7 +21,9 @@ from finops_app.repository import scoped
 from finops_core.evaluation import (
     LabelledFinding,
     confusion_metrics,
+    detection_policy_comparison,
     evaluate_ranking,
+    signal_precision,
     waste_realization,
 )
 from finops_core.models import Finding as CoreFinding
@@ -31,7 +33,7 @@ def extract_evaluation_set(session: Session, org_id: str) -> list[LabelledFindin
     """Extract labelled findings from historical triage decisions for one organization."""
     query = (
         scoped(DbFinding, org_id)
-        .where(DbFinding.status.in_(["fixed", "acknowledged", "false_positive"]))
+        .where(DbFinding.status.in_(["fixed", "false_positive"]))
         .order_by(DbFinding.status_changed_at.desc().nullslast(), DbFinding.id.desc())
     )
     rows = session.scalars(query).all()
@@ -59,7 +61,7 @@ def extract_evaluation_set(session: Session, org_id: str) -> list[LabelledFindin
             signals=tuple(r.signals or []),
             reasons=tuple(r.reasons or []),
         )
-        label = 1 if r.status in ("fixed", "acknowledged") else 0
+        label = 1 if r.status == "fixed" else 0
         items.append(LabelledFinding(finding=core, label=label))
     return items
 
@@ -70,12 +72,29 @@ def compute_quality_scorecard(session: Session, org_id: str) -> dict[str, Any]:
     ranking = evaluate_ranking(items)
     confusion = confusion_metrics(items)
     realization = waste_realization(items)
+    policies = detection_policy_comparison(items)
+    baseline = policies["all"]
+    conservative = policies["exclude_ml_only"]
+    candidate = (
+        len(items) >= 20
+        and baseline["reviewed_retained"] - conservative["reviewed_retained"] >= 5
+        and conservative["precision"] is not None
+        and baseline["precision"] is not None
+        and conservative["precision"] > baseline["precision"]
+        and conservative["accepted_retention"] is not None
+        and conservative["accepted_retention"] >= 0.95
+    )
 
     return {
         "org_id": org_id,
         "ranking_precision": ranking,
         "confusion": confusion,
         "financial_impact": realization,
+        "signal_precision": signal_precision(items),
+        "policy_comparison": policies,
+        "candidate_for_review": "exclude_ml_only" if candidate else None,
+        "label_definition": "fixed=accepted; false_positive=rejected; acknowledged=unlabelled",
+        "quality_note": "Metrics cover reviewed findings only; fixed does not independently prove savings. Policy candidates require offline validation before deployment.",
     }
 
 
@@ -111,5 +130,5 @@ def eval_main(argv: Sequence[str] | None = None) -> int:
         for k, v in rank.items():
             sys.stdout.write(f"  {k}: {v * 100:.1f}%\n")
         sys.stdout.write(f"Waste Realization Rate: {fin['waste_realization_rate_pct']}%\n")
-        sys.stdout.write(f"Confirmed Savings: ${fin['confirmed_real_waste']:,.2f}\n")
+        sys.stdout.write(f"Accepted Flagged Waste: ${fin['confirmed_real_waste']:,.2f}\n")
     return 0

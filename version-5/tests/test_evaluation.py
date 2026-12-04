@@ -6,14 +6,16 @@ from pathlib import Path
 import pytest
 from flask.testing import FlaskClient
 
-from finops_app.model_quality import compute_quality_scorecard, eval_main
+from finops_app.model_quality import compute_quality_scorecard, eval_main, extract_evaluation_set
 from finops_app.models import Analysis, Dataset, Organization
 from finops_app.models import Finding as DbFinding
 from finops_core.evaluation import (
     LabelledFinding,
     confusion_metrics,
+    detection_policy_comparison,
     evaluate_ranking,
     precision_at_k,
+    signal_precision,
     waste_realization,
 )
 from finops_core.models import Finding
@@ -81,6 +83,25 @@ def test_evaluate_ranking_and_confusion() -> None:
     assert real["waste_realization_rate_pct"] == pytest.approx(66.67, rel=1e-2)
 
 
+def test_reviewed_signal_and_policy_diagnostics() -> None:
+    from dataclasses import replace
+
+    items = [
+        LabelledFinding(make_finding("accepted", 100), 1),
+        LabelledFinding(
+            replace(make_finding("rejected", 50), signals=("ml_outlier",), confidence="Low"), 0
+        ),
+        LabelledFinding(replace(make_finding("mixed", 25), signals=("idle", "ml_outlier")), 1),
+    ]
+    by_signal = signal_precision(items)
+    assert by_signal["ml_outlier"]["precision"] == 0.5
+    assert by_signal["idle"]["precision"] == 1.0
+    policies = detection_policy_comparison(items)
+    assert policies["all"]["precision"] == pytest.approx(2 / 3, abs=0.0001)
+    assert policies["exclude_ml_only"]["precision"] == 1.0
+    assert policies["exclude_ml_only"]["accepted_retention"] == 1.0
+
+
 def test_compute_quality_scorecard_from_db(tmp_path: Path) -> None:
     from finops_app.db import Database
 
@@ -143,6 +164,24 @@ def test_compute_quality_scorecard_from_db(tmp_path: Path) -> None:
             status="false_positive",
         )
         session.add_all([f1, f2])
+        session.add(
+            DbFinding(
+                org_id="org_eval",
+                analysis_id="an_1",
+                rank=3,
+                resource_key="res-3",
+                service="Compute",
+                total_cost=25.0,
+                total_usage=5.0,
+                days_active=10,
+                est_waste=25.0,
+                est_monthly_waste=25.0,
+                confidence="Low",
+                signals=["ml_outlier"],
+                reasons=["Unusual"],
+                status="acknowledged",
+            )
+        )
         session.commit()
 
         scorecard = compute_quality_scorecard(session, "org_eval")
@@ -151,6 +190,10 @@ def test_compute_quality_scorecard_from_db(tmp_path: Path) -> None:
         assert scorecard["confusion"]["true_positives"] == 1
         assert scorecard["confusion"]["false_positives"] == 1
         assert scorecard["confusion"]["precision"] == 0.5
+        assert len(extract_evaluation_set(session, "org_eval")) == 2
+        assert scorecard["signal_precision"]["overpriced"]["rejected"] == 1
+        assert scorecard["policy_comparison"]["high_confidence_only"]["precision"] == 1.0
+        assert scorecard["candidate_for_review"] is None
 
 
 def test_model_quality_api(client: FlaskClient) -> None:

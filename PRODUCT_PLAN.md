@@ -200,6 +200,8 @@ Each phase ends in something runnable. Sizing assumes one developer.
 **Result:** 309 tests pass, 92% coverage, 0 lints, strict mypy type safety, 0 bandit security issues. Validated Terraform IaC for AWS ECS Fargate + RDS Postgres + Redis + S3.
 
 ### Phase 7 — Model quality loop (ongoing) — ✅ done 2026-11-26
+- [x] Follow-up: exclude acknowledgements from positive labels; expose per-signal precision and retrospective conservative-policy comparisons from reviewed findings. Require minimum reviewed evidence before suggesting an ML-only filter for offline validation.
+- [x] Follow-up: add a rolling-origin, same-holdout benchmark for the experimental LSTM against moving average, weekly seasonal, and yesterday baselines. This remains an offline research tool; production forecast selection is unchanged.
 - [x] Labelled evaluation set from Phase 4 feedback (false positive / fixed); track precision@k of findings (`finops_core/evaluation.py`, `finops_app/model_quality.py`, `finops-eval` CLI, and `/api/v1/model-quality/precision`).
 - [x] Forecast backtesting (MAPE vs. naive baseline) per tenant; auto-fallback to the baseline when the model is worse or diverges (`finops_core/forecast_baseline.py`).
 - [x] Model registry: version, training window, metrics; roll back on regression (`finops_app/models.py`, `0006_model_registry.py` migration, `finops_app/model_registry.py`, `finops-models` CLI, and `/api/v1/models` API endpoints).

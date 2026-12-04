@@ -1,8 +1,9 @@
 """Model quality evaluation: Precision@k, confusion matrix, and waste realization.
 
 Evaluates waste detection precision using human triage feedback:
-* ``fixed`` or ``acknowledged`` -> confirmed true positive (label = 1)
+* ``fixed`` -> accepted finding (label = 1, pending independent savings proof)
 * ``false_positive`` -> rejected (label = 0)
+* ``acknowledged`` is excluded: review is not confirmation.
 """
 
 from __future__ import annotations
@@ -78,4 +79,48 @@ def waste_realization(items: Sequence[LabelledFinding]) -> dict[str, float]:
         "confirmed_real_waste": round(confirmed_waste, 2),
         "rejected_false_waste": round(rejected_waste, 2),
         "waste_realization_rate_pct": realization_rate,
+    }
+
+
+def detection_policy_comparison(items: Sequence[LabelledFinding]) -> dict[str, dict[str, Any]]:
+    """Compare conservative filters on reviewed findings only.
+
+    These are retrospective diagnostics, not estimates of population recall or
+    an automatic deployment decision. Findings with multiple signals appear in
+    every relevant policy's retained set.
+    """
+    policies = {
+        "all": lambda item: True,
+        "exclude_ml_only": lambda item: set(item.finding.signals) != {"ml_outlier"},
+        "high_confidence_only": lambda item: item.finding.confidence == "High",
+    }
+    output: dict[str, dict[str, Any]] = {}
+    total_positive = sum(item.label for item in items)
+    for name, keep in policies.items():
+        retained = [item for item in items if keep(item)]
+        positive = sum(item.label for item in retained)
+        output[name] = {
+            "reviewed_retained": len(retained),
+            "accepted_retained": positive,
+            "rejected_retained": len(retained) - positive,
+            "precision": round(positive / len(retained), 4) if retained else None,
+            "accepted_retention": round(positive / total_positive, 4) if total_positive else None,
+        }
+    return output
+
+
+def signal_precision(items: Sequence[LabelledFinding]) -> dict[str, dict[str, Any]]:
+    """Accepted/rejected counts for each signal among reviewed findings."""
+    counts: dict[str, list[int]] = {}
+    for item in items:
+        for signal in set(item.finding.signals):
+            counts.setdefault(signal, [0, 0])[item.label] += 1
+    return {
+        signal: {
+            "reviewed": rejected + accepted,
+            "accepted": accepted,
+            "rejected": rejected,
+            "precision": round(accepted / (accepted + rejected), 4),
+        }
+        for signal, (rejected, accepted) in sorted(counts.items())
     }
