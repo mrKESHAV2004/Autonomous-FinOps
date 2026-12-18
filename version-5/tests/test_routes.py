@@ -26,7 +26,7 @@ def _upload(client: FlaskClient, content: bytes, filename: str = "billing.csv") 
 def test_landing_page(anon_client: FlaskClient) -> None:
     resp = anon_client.get("/")
     assert resp.status_code == 200
-    assert "Launch system" in resp.get_data(as_text=True)
+    assert "Analyse your bill" in resp.get_data(as_text=True)
 
 
 def test_upload_page(client: FlaskClient) -> None:

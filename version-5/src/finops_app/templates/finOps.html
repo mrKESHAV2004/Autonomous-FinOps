@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Autonomous FinOps Architecture: FOCUS Integration & ML Pipelines</title>
-    <meta name="description" content="Technical monograph on evolving FinOps with machine learning for cloud cost optimization.">
+    <title>FinOps.AI: find the cloud resources you pay for but don’t use</title>
+    <meta name="description" content="Upload your AWS, Azure or GCP billing export. FinOps.AI lists the resources costing you money without doing work, says why each was flagged and what it costs per month, and forecasts your spend.">
     <link rel="preconnect" href="https://api.fontshare.com">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,25 +18,19 @@
         <nav class="container nav__inner" aria-label="Main">
             <a class="wordmark" href="/" aria-label="FinOps.AI home">FinOps.AI</a>
             <ul class="nav__links">
-                <li><a href="#vision">Vision</a></li>
-                <li><a href="#pipeline">Pipeline</a></li>
-                <li><a href="#data-foundation">Data Foundation</a></li>
-                <li><a href="#schema-analysis">Schema</a></li>
-                <li><a href="#logic">ML Core</a></li>
-                <li><a href="#dashboard">Dashboard</a></li>
+                <li><a href="#how">How it works</a></li>
+                <li><a href="#dashboard">What you get</a></li>
+                <li><a href="#pipeline">Under the hood</a></li>
             </ul>
             <details class="nav__menu">
                 <summary>Menu</summary>
                 <ul class="stock">
-                    <li><a href="#vision">Vision</a></li>
-                    <li><a href="#pipeline">Pipeline</a></li>
-                    <li><a href="#data-foundation">Data Foundation</a></li>
-                    <li><a href="#schema-analysis">Schema</a></li>
-                    <li><a href="#logic">ML Core</a></li>
-                    <li><a href="#dashboard">Dashboard</a></li>
+                    <li><a href="#how">How it works</a></li>
+                    <li><a href="#dashboard">What you get</a></li>
+                    <li><a href="#pipeline">Under the hood</a></li>
                 </ul>
             </details>
-            <a href="/upload" class="btn btn--ink btn--small">Launch system</a>
+            <a href="/upload" class="btn btn--ink btn--small">Analyse your bill</a>
         </nav>
     </header>
 
@@ -44,17 +38,55 @@
         <section id="vision" class="hero" aria-labelledby="hero-title">
             <div class="container hero__grid">
                 <div>
-                    <h1 id="hero-title">Autonomous FinOps Arch</h1>
-                    <p class="lead">Standardizing millions of hyperscale billing items (often millions of line items per month) into actionable intelligence using FOCUS 1.0 and custom-trained LSTM neural networks for zombie resource detection and cost forecasting.</p>
+                    <h1 id="hero-title">Find the cloud spend you’re wasting</h1>
+                    <p class="lead">Upload your AWS, Azure or GCP billing export. FinOps.AI lists every resource that costs money without doing work, tells you why it was flagged and what it costs each month, and forecasts next week’s spend.</p>
                     <div class="hero__actions">
-                        <a href="/upload" class="btn btn--ink">Launch system</a>
-                        <a href="#pipeline" class="btn btn--card">Explore pipeline</a>
+                        <a href="/upload" class="btn btn--ink">Analyse your bill</a>
+                        <a href="#how" class="btn btn--card">See how it works</a>
                     </div>
+                    <p class="hero__note">Read-only: it never changes anything in your cloud account. No export to hand? Run the built-in sample file.</p>
                 </div>
                 <figure class="hero__sheet stock">
                     <div class="frame frame--ledger" data-slot="hero" data-kind="product"><img src="{{ url_for('static', filename='img/ledger.webp') }}" width="2624" height="1170" fetchpriority="high"
                          alt="The findings ledger: ten resources from the sample billing file, each with its service, region, estimated waste, confidence and the reason it was flagged."></div>
-                    <figcaption>Detected zombie resources in <code>focus_sample_10000.csv</code></figcaption>
+                    <figcaption>What you get back: each wasteful resource, its cost per month, and why it was flagged. From the sample billing file.</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section id="how" class="section section--l" aria-labelledby="how-title">
+            <div class="container">
+                <div class="head">
+                    <h2 id="how-title">How it works</h2>
+                    <p>Made for engineering and DevOps teams spending $5k to $500k a month on cloud, with no FinOps team to do this for them.</p>
+                </div>
+                <ol class="steps steps--3">
+                    <li>
+                        <h3>Upload your billing export</h3>
+                        <p>A CSV from AWS Cost and Usage Reports, Azure Cost Management or GCP Billing. FOCUS-format exports work as they are.</p>
+                    </li>
+                    <li>
+                        <h3>See what’s wasted</h3>
+                        <p>Idle compute, unattached disks and resources priced far above similar ones, each with a dollar figure and a plain reason, like “5.4× the median of 3 similar storage resources”.</p>
+                    </li>
+                    <li>
+                        <h3>Fix it and track the savings</h3>
+                        <p>Work through the findings with your team, compare forecast spend with and without the fixes, and track the savings you’ve actually made.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <section id="dashboard" class="section section--flush-top" aria-labelledby="dashboard-title">
+            <div class="container">
+                <div class="head">
+                    <h2 id="dashboard-title">What you get</h2>
+                    <p>One page per upload: total spend, how much of it is waste, the 7-day forecast, and a ranked list of findings you can open, snooze or resolve as you clean up.</p>
+                </div>
+                <figure class="shot stock">
+                    <div class="frame frame--dashboard" data-slot="dashboard" data-kind="product"><img src="{{ url_for('static', filename='img/dashboard.webp') }}" width="2880" height="1800" loading="lazy"
+                         alt="The analysis dashboard after uploading the sample billing file: total spend, zombie waste, waste share and the 7-day forecast figures."></div>
+                    <figcaption>The dashboard for <code>focus_sample_10000.csv</code>, as it renders after an upload.</figcaption>
                 </figure>
             </div>
         </section>
@@ -62,7 +94,7 @@
         <section id="pipeline" class="section section--l" aria-labelledby="pipeline-title">
             <div class="container">
                 <div class="head">
-                    <h2 id="pipeline-title">The data continuum</h2>
+                    <h2 id="pipeline-title">Under the hood: the data pipeline</h2>
                     <div>
                         <p>From raw telemetry to financial strategy. We utilize AWS “Data Exports” for server-side conversion, ensuring strict schema enforcement before machine learning ingestion.</p>
                         <dl class="mode">
@@ -197,19 +229,6 @@ model.compile(loss='huber_loss', optimizer='adam')</pre>
             </div>
         </section>
 
-        <section id="dashboard" class="section section--l" aria-labelledby="dashboard-title">
-            <div class="container">
-                <div class="head">
-                    <h2 id="dashboard-title">Command center</h2>
-                    <p>Translating probabilistic outputs into actionable business intelligence.</p>
-                </div>
-                <figure class="shot stock">
-                    <div class="frame frame--dashboard" data-slot="dashboard" data-kind="product"><img src="{{ url_for('static', filename='img/dashboard.webp') }}" width="2880" height="1800" loading="lazy"
-                         alt="The analysis dashboard after uploading the sample billing file: total spend, zombie waste, waste share and the 7-day forecast figures."></div>
-                    <figcaption>The dashboard for <code>focus_sample_10000.csv</code>, as it renders after an upload.</figcaption>
-                </figure>
-            </div>
-        </section>
     </main>
 
     <footer class="mast">

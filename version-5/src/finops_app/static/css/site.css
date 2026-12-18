@@ -155,3 +155,9 @@ code { font-size: 0.9em; }
   .btn { transition: box-shadow var(--dur-short) linear; }
   .btn:hover, .btn:active { transform: none; }
 }
+
+/* Plain-language landing additions */
+.hero__note { margin-top: var(--space-md); color: var(--color-muted); font-size: var(--text-sm); max-width: 48ch; }
+.steps--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 60rem) { .steps--3 { grid-template-columns: minmax(0, 1fr); } }
+.section--flush-top { padding-top: 0; }
