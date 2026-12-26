@@ -209,7 +209,7 @@ export function SpendForecastView() {
             </dt>
             <dd className="measured m-0 text-xl text-ink sm:text-right">$274,390</dd>
             <dd className="m-0 text-sm text-muted sm:col-span-2">
-              <span className="measured text-ink-2">-26.8%</span>, save{" "}
+              <span className="measured text-ink-2">-12.3%</span>, save{" "}
               <span className="measured text-ink-2">$460,920</span> annualized
             </dd>
           </div>
