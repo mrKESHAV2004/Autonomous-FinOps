@@ -10,6 +10,7 @@ from finops_core.resources import (
     add_peer_medians,
     find_waste,
     resource_keys,
+    summarise_meters,
     summarise_resources,
 )
 
@@ -179,7 +180,7 @@ def test_peer_z_is_infinite_when_all_peers_share_one_price() -> None:
     ]
     df = rows(*same_price, {"ResourceId": "x", "EffectiveCost": 50.0, "ConsumedQuantity": 10})
 
-    z = add_peer_medians(summarise_resources(df)).set_index("resource_key")["peer_z"]
+    z = add_peer_medians(summarise_meters(df)).set_index("resource_key")["peer_z"]
 
     assert math.isinf(z["x"]) and z["x"] > OUTLIER_Z
     assert z["p0"] == 0.0
@@ -194,3 +195,85 @@ def test_findings_sorted_by_waste() -> None:
         {"ResourceId": "big", "EffectiveCost": 50.0, "ConsumedQuantity": 0.0},
     )
     assert [f.resource_key for f in find_waste(df, period_days=10)] == ["big", "small"]
+
+
+# --- SKU-level peers and per-meter pricing ---------------------------------
+
+
+def sku_rows(resource: str, sku: str, cost: float, qty: float = 10, **extra: object) -> dict:
+    return {"ResourceId": resource, "SkuId": sku, "EffectiveCost": cost,
+            "ConsumedQuantity": qty, **extra}  # fmt: skip
+
+
+def test_different_skus_with_the_same_unit_are_not_peers() -> None:
+    # Six small VMs at $1/hour and three large ones at $10/hour: both normal.
+    small = [sku_rows(f"small-{i}", "vm-small", 10 + i * 0.1) for i in range(6)]
+    large = [sku_rows(f"large-{i}", "vm-large", 100 + i) for i in range(3)]
+    assert find_waste(rows(*small, *large), period_days=10) == ()
+
+
+def test_overpriced_is_measured_against_the_same_sku() -> None:
+    same_sku = [sku_rows(f"ok-{i}", "vm-small", 10 + i * 0.1) for i in range(6)]
+    pricey = sku_rows("pricey", "vm-small", 200.0, SkuMeter="Small VM hours")
+    (finding,) = find_waste(rows(*same_sku, pricey), period_days=10)
+
+    assert finding.resource_key == "pricey"
+    assert finding.signals == ("overpriced",)
+    assert "same SKU (Small VM hours)" in finding.reasons[0]
+
+
+def test_each_meter_is_priced_against_its_own_peers() -> None:
+    # A large normally-priced meter used to hide a small overpriced one.
+    vm_peers = [sku_rows(f"vm-{i}", "vm", 1000 + i, qty=1000) for i in range(3)]
+    ip_peers = [sku_rows(f"ip-{i}", "ip", 1.0 + i * 0.01, qty=1) for i in range(6)]
+    combo = [sku_rows("combo", "vm", 1000.0, qty=1000), sku_rows("combo", "ip", 50.0, qty=1)]
+    (finding,) = find_waste(rows(*vm_peers, *ip_peers, *combo), period_days=10)
+
+    ip_median = 1.03  # median of the six peers ($1.00-$1.05) plus combo's own $50
+    assert finding.resource_key == "combo"
+    assert finding.signals == ("overpriced",)
+    assert finding.estimated_waste == pytest.approx(50.0 - ip_median, rel=1e-6)
+
+
+def test_meter_with_missing_usage_is_not_priced() -> None:
+    same_sku = [sku_rows(f"ok-{i}", "vm", 10 + i * 0.1) for i in range(6)]
+    unknown = sku_rows("unknown", "vm", 200.0, UsageMissing=True)
+    meters = summarise_meters(rows(*same_sku, unknown)).set_index("resource_key")
+    assert math.isnan(meters.loc["unknown", "cost_per_unit"])
+    assert find_waste(rows(*same_sku, unknown), period_days=10) == ()
+
+
+# --- Only usage-based charges feed pricing, idle and rules ------------------
+
+
+def test_tax_and_purchase_rows_are_not_idle_resources() -> None:
+    df = rows(
+        *peers(),
+        {"ResourceId": "tax-line", "EffectiveCost": 5.0, "ConsumedQuantity": 0.0,
+         "ChargeCategory": "Tax"},
+        {"ResourceId": "i-reserved-instance", "EffectiveCost": 300.0, "ConsumedQuantity": 0.0,
+         "ChargeCategory": "Purchase", "ChargeFrequency": "One-Time"},
+    )  # fmt: skip
+    assert find_waste(df, period_days=10) == ()
+
+
+def test_recurring_fees_are_not_priced_per_unit() -> None:
+    usage = [{**p, "ChargeCategory": "Usage", "ChargeFrequency": "Usage-based"} for p in peers()]
+    fee = {"ResourceId": "ok-0", "EffectiveCost": 500.0, "ConsumedQuantity": 1,
+           "ChargeCategory": "Usage", "ChargeFrequency": "Recurring"}  # fmt: skip
+    assert find_waste(rows(*usage, fee), period_days=10) == ()
+
+
+def test_idle_waste_excludes_non_usage_charges() -> None:
+    df = rows(
+        *peers(),
+        {"ResourceId": "idle", "EffectiveCost": 40.0, "ConsumedQuantity": 0.0,
+         "ChargeCategory": "usage"},
+        {"ResourceId": "idle", "EffectiveCost": 4.0, "ConsumedQuantity": 0.0,
+         "ChargeCategory": "Tax"},
+    )  # fmt: skip
+    (finding,) = find_waste(df, period_days=10)
+
+    assert finding.signals == ("idle",)
+    assert finding.total_cost == 44.0
+    assert finding.estimated_waste == 40.0

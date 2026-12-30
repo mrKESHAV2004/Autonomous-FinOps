@@ -303,6 +303,7 @@ plus `"meta"` with paging on lists.
 
 - **Findings are per resource**, not per billing row, each with reasons: *idle* (billed, zero usage), *overpriced* (≥3× similar resources' price and a statistical outlier among them), *ml_outlier* (supporting).
 - **Waste is an estimate of avoidable cost** (cost above the peer median, or the full cost if idle), not the whole bill of every flagged row.
+- **Since `resource-v2-sku-meters` (2026-12-26):** peers are resources on the same SKU meter (`SkuId` + unit; service category + unit when there is no SKU), each meter of a resource is priced on its own, and only usage charges are priced or called idle (tax, purchases, credits, adjustments and `One-Time`/`Recurring` fees are not). On the public Azure FOCUS export this removed all 50 earlier findings, which had compared different SKUs.
 - **Confidence fixed** (version 4 had it inverted) and now means "how many signals agree".
 - **Forecast in ~1 s**, no LSTM training per upload; deterministic results.
 - Column aliases accepted (`UnblendedCost`, `UsageQuantity`, …).

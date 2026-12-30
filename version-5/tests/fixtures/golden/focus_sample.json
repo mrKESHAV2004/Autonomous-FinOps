@@ -1,5 +1,5 @@
 {
-  "analysis_version": "phase1-resource-v1",
+  "analysis_version": "resource-v2-sku-meters",
   "records": 48,
   "resources": 41,
   "period_start": "2024-09-01",

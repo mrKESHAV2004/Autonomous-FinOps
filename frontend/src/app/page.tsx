@@ -62,7 +62,7 @@ const SIGNALS = [
   {
     id: "overpriced",
     title: "Overpriced",
-    body: "At least 3× the peer median cost per unit for the same service and unit, with a modified z-score of 3.5 or more. Only the cost above the median counts.",
+    body: "At least 3× the median cost per unit of other resources on the same SKU meter, with a modified z-score of 3.5 or more. Only usage charges are priced, and only the cost above the median counts.",
   },
   {
     id: "ml_outlier",

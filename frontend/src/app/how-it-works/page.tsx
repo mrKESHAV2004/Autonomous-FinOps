@@ -135,11 +135,13 @@ export default function HowItWorks() {
             counts as waste.
           </p>
           <p>
-            <strong>Overpriced</strong>: a resource is compared with its peers, meaning resources of the same service
-            and usage unit, and only when there are at least three of them. It is flagged when its cost per unit is at
-            least <strong>3×</strong> the peer median <em>and</em> it is a robust outlier among them, with a modified
-            z-score of the log price of <strong>3.5</strong> or more. The second test stops services with naturally
-            wide price ranges from being flagged wholesale. Only the cost above the peer median counts as waste.
+            <strong>Overpriced</strong>: each of a resource&apos;s meters (its SKU and usage unit) is compared with the
+            other resources on the same meter, and only when there are at least three of them, so a large VM is never
+            compared with a small one. Only usage charges are priced: tax, purchases, credits and fixed fees are not. A
+            meter is flagged when its cost per unit is at least <strong>3×</strong> the peer median <em>and</em> it is
+            a robust outlier among them, with a modified z-score of the log price of <strong>3.5</strong> or more. The
+            second test stops SKUs with naturally wide price ranges from being flagged wholesale. Only the cost above
+            the peer median, on the flagged meters, counts as waste.
           </p>
         </section>
 

@@ -28,8 +28,8 @@ SIGNAL_NAMES = {
 SIGNAL_MEANINGS = {
     SIGNAL_IDLE: "Billed on days with zero recorded usage.",
     SIGNAL_OVERPRICED: (
-        "Pays at least 3× what similar resources pay per unit, and is a statistical "
-        "outlier among them."
+        "On at least one meter, pays 3× or more what other resources on the same SKU "
+        "pay per unit, and is a statistical outlier among them."
     ),
     SIGNAL_ML_OUTLIER: (
         "The anomaly model rates its cost-to-usage pattern as unusual. On its own this "

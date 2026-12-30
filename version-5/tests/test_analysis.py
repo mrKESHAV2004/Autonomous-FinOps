@@ -8,6 +8,7 @@ import pytest
 from factories import finding, result
 from finops_app.analysis import build_dashboard, compute_savings, run_analysis
 from finops_core.errors import DataValidationError
+from finops_core.models import ANALYSIS_VERSION
 
 
 def test_savings_spread_waste_evenly_over_period() -> None:
@@ -50,7 +51,7 @@ def test_dashboard_lists_findings_with_reasons() -> None:
     assert row["why"] == "Pays 5× peers"
     assert row["est_waste"] == "$12.50"
     assert data["waste_by_service"][0][0] == "Compute"
-    assert data["analysis_version"].startswith("phase1")
+    assert data["analysis_version"] == ANALYSIS_VERSION
 
 
 def test_dashboard_rows_are_plain_text_for_the_template_to_escape() -> None:

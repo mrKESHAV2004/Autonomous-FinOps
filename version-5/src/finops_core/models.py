@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-ANALYSIS_VERSION = "phase1-resource-v1"
+ANALYSIS_VERSION = "resource-v2-sku-meters"
 CONFIDENCE_LEVELS = ("High", "Medium", "Low")
 
 # Signal names used in Finding.signals
