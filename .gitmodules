@@ -1,0 +1,12 @@
+[submodule "data/sources/focus-sample-data"]
+	path = data/sources/focus-sample-data
+	url = https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS-Sample-Data.git
+	branch = main
+	shallow = true
+	ignore = dirty
+[submodule "data/sources/finops-toolkit"]
+	path = data/sources/finops-toolkit
+	url = https://github.com/microsoft/finops-toolkit.git
+	branch = dev
+	shallow = true
+	ignore = dirty
